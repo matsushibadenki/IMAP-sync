@@ -5,9 +5,13 @@ import {createHash} from 'node:crypto';
 import {arch} from 'node:os';
 import {root,build,perl,run} from './imapsync-build-utils.mjs';
 if(process.platform!=='darwin')throw Error('This source bootstrap is for macOS. Other platforms use their native OpenSSL development toolchain.');
-const version='3.5.9',sha256='603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a';
+const version='3.5.10',sha256='809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03';
 const prefix=join(build,'openssl');
-if(existsSync(join(prefix,'lib/libssl.3.dylib'))){console.log('Private OpenSSL is ready.');process.exit(0);}
+const stamp=join(prefix,'.source-sha256');
+if(existsSync(stamp)&&readFileSync(stamp,'utf8')===sha256&&
+   ['libssl.3.dylib','libcrypto.3.dylib'].every(name=>existsSync(join(prefix,'lib',name)))) {
+ console.log(`Private OpenSSL ${version} is ready.`);process.exit(0);
+}
 mkdirSync(build,{recursive:true});
 const archive=join(build,`openssl-${version}.tar.gz`);
 if(!existsSync(archive)) {
@@ -23,4 +27,5 @@ run(perl,['Configure',arch()==='arm64'?'darwin64-arm64-cc':'darwin64-x86_64-cc',
 run('make',['-j4'],options);run('make',['install_sw'],options);
 copyFileSync(join(cwd,'LICENSE.txt'),join(root,'vendor/licenses/OpenSSL-Apache-2.0.txt'));
 chmodSync(join(root,'vendor/licenses/OpenSSL-Apache-2.0.txt'),0o644);
+writeFileSync(stamp,sha256);
 console.log('Private OpenSSL installed. Run npm run engine:deps.');

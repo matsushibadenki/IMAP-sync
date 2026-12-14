@@ -1321,11 +1321,11 @@ mod tests {
             pkcs1v15::SigningKey,
             signature::{SignatureEncoding, Signer},
             traits::PublicKeyParts,
-            RsaPrivateKey,
+            PrivateKey,
         };
         // Generate synthetic credentials in memory for this test run. Never store
         // a complete provider-shaped token or private signing key in the repo.
-        let private = RsaPrivateKey::new(&mut rsa::rand_core::OsRng, 2048).unwrap();
+        let private = PrivateKey::new(&mut getrandom::SysRng, 2048).unwrap();
         let public = private.to_public_key();
         let client = "11111111-1111-1111-1111-111111111111";
         let nonce = "test-nonce";
@@ -1341,7 +1341,7 @@ mod tests {
         let signature = SigningKey::<Sha256>::new(private).sign(message.as_bytes());
         let encoded = format!("{message}.{}", URL_SAFE_NO_PAD.encode(signature.to_vec()));
         let token = encoded.as_str();
-        let key_set = json!({"keys":[{"kty":"RSA","use":"sig","alg":"RS256","kid":"generated-test-key","n":URL_SAFE_NO_PAD.encode(public.n().to_bytes_be()),"e":URL_SAFE_NO_PAD.encode(public.e().to_bytes_be()),"issuer":"https://login.microsoftonline.com/{tenantid}/v2.0"}]});
+        let key_set = json!({"keys":[{"kty":"RSA","use":"sig","alg":"RS256","kid":"generated-test-key","n":URL_SAFE_NO_PAD.encode(public.n_bytes()),"e":URL_SAFE_NO_PAD.encode(public.e_bytes()),"issuer":"https://login.microsoftonline.com/{tenantid}/v2.0"}]});
         let keys = &key_set;
         let url = authorization_url(
             Provider::Microsoft,

@@ -15,7 +15,15 @@ export function nativeLibraries(localLib) {
    copy(path,dest);libraries.set(name,dest);
    for(const dep of dependencies(path))if(dep.startsWith('/')&&!dep.startsWith('/usr/lib/')&&!dep.startsWith('/System/Library/'))add(dep);
   };
-  for(const file of pending)for(const dep of dependencies(file))if(dep.startsWith('/')&&!dep.startsWith('/usr/lib/')&&!dep.startsWith('/System/Library/'))add(dep);
+  // On subsequent builds, XS bundles already use @loader_path. Refresh both
+  // libraries from the selected prefix before scanning those relative links.
+  if(process.env.OPENSSL_PREFIX) {
+   for(const name of ['libcrypto.3.dylib','libssl.3.dylib'])add(join(process.env.OPENSSL_PREFIX,'lib',name));
+  }
+  for(const file of pending)for(const dep of dependencies(file)) {
+   if(dep.startsWith('/')&&!dep.startsWith('/usr/lib/')&&!dep.startsWith('/System/Library/'))add(dep);
+   if(dep.startsWith('@loader_path/')&&dep.endsWith('.dylib'))add(join(dirname(file),basename(dep)));
+  }
   // Keep generated module trees runnable for PAR's dynamic dependency scan, and
   // use flat @loader_path links matching PAR's extraction directory at runtime.
   for(const file of [...pending,...libraries.values()]) {
@@ -28,8 +36,6 @@ export function nativeLibraries(localLib) {
    if(changed)run('codesign',['--force','--sign','-',file]);
   }
   for(const file of pending)for(const [name,lib] of libraries)if(dirname(file)!==staging)copy(lib,join(dirname(file),name));
-  // On a repeated build, patched XS libraries already use relative references.
-  for(const file of files(staging))if(file.endsWith('.dylib'))libraries.set(basename(file),file);
  } else if(process.platform==='win32') {
   const root=resolve(dirname(perl),'../..');
   const dirs=[dirname(perl),join(root,'c/bin'),...String(process.env.PATH||'').split(';')];

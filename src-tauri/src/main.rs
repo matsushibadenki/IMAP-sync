@@ -2,14 +2,14 @@
 use serde_json::{json, Value};
 use std::{
     collections::VecDeque,
-    io::{BufRead, BufReader, Write},
+    io::{BufRead, BufReader, Read, Write},
     net::{TcpStream, ToSocketAddrs},
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
-use tauri::Manager;
+use tauri::{Manager, WebviewWindowBuilder};
 mod batch_recovery;
 mod engine;
 mod file_lock;
@@ -757,7 +757,7 @@ fn status(d: &Document) -> Value {
     json!({"running":d.child.is_some(),"startedAt":d.started,"finishedAt":d.finished,
         "stopping":d.stopping.is_some(),"cancelled":d.cancelled,"dryRun":d.dry_run,
         "transferred":transferred,"errors":errors,"lastExitCode":d.exit,"commandPreview":d.preview,
-        "recoveryPending":recovery_records(d).len(),
+        "recoveryPending":recovery_records(d).len(),"engineReady":binary().is_ok(),
         "batch":batch.map(|b| json!({"total":b.total,"current":b.current,"row":b.row,"completed":b.completed,"failed":b.failed,"results":b.results}))})
 }
 fn binary() -> Result<PathBuf, String> {
@@ -1294,6 +1294,40 @@ fn launch_sync(
     Ok(())
 }
 
+// Bound the diagnostic probe even if the peer is not an IMAP server.
+fn imap_response(reader: &mut impl BufRead) -> Result<String, String> {
+    let mut line = String::new();
+    reader
+        .take(8193)
+        .read_line(&mut line)
+        .map_err(|e| e.to_string())?;
+    if line.len() > 8192 || !line.ends_with('\n') {
+        return Err("Invalid or incomplete IMAP response".into());
+    }
+    Ok(line)
+}
+
+fn imap_greeting(reader: &mut impl BufRead) -> Result<(), String> {
+    let line = imap_response(reader)?;
+    let mut words = line.split_ascii_whitespace();
+    if words.next() == Some("*")
+        && words
+            .next()
+            .is_some_and(|s| s.eq_ignore_ascii_case("OK") || s.eq_ignore_ascii_case("PREAUTH"))
+    {
+        Ok(())
+    } else {
+        Err("IMAP greeting rejected".into())
+    }
+}
+
+fn check_delete_confirmation(body: &Value) -> Result<(), String> {
+    if body["syncDeletes"] == true && body["dryRun"] != true && body["deleteConfirmed"] != true {
+        return Err("DELETE_CONFIRMATION_REQUIRED".into());
+    }
+    Ok(())
+}
+
 fn connection(v: Value) -> Result<Value, String> {
     let (host, port, mode) = endpoint(&v, "")?;
     let start = Instant::now();
@@ -1314,35 +1348,36 @@ fn connection(v: Value) -> Result<Value, String> {
     stream
         .set_write_timeout(Some(Duration::from_secs(8)))
         .map_err(|e| e.to_string())?;
-    if mode == "starttls" {
-        let mut line = String::new();
+    if mode != "ssl" {
         let mut reader = BufReader::new(&mut stream);
-        reader.read_line(&mut line).map_err(|e| e.to_string())?;
-        if !line.starts_with("* OK") {
-            return Err("IMAP greeting rejected".into());
-        }
-        reader
-            .get_mut()
-            .write_all(b"a001 STARTTLS\r\n")
-            .map_err(|e| e.to_string())?;
-        loop {
-            line.clear();
-            if reader.read_line(&mut line).map_err(|e| e.to_string())? == 0 {
-                return Err("Server closed connection".into());
-            }
-            if line.starts_with("a001 ") {
-                if !line.starts_with("a001 OK") {
-                    return Err("STARTTLS rejected".into());
+        imap_greeting(&mut reader)?;
+        if mode == "starttls" {
+            reader
+                .get_mut()
+                .write_all(b"a001 STARTTLS\r\n")
+                .map_err(|e| e.to_string())?;
+            for index in 0..32 {
+                let line = imap_response(&mut reader)?;
+                let mut words = line.split_ascii_whitespace();
+                match words.next() {
+                    Some("a001") if words.next().is_some_and(|s| s.eq_ignore_ascii_case("OK")) => {
+                        break
+                    }
+                    Some("*") if index < 31 => continue,
+                    _ => return Err("STARTTLS rejected".into()),
                 }
-                break;
             }
         }
     }
     if mode != "plain" {
-        native_tls::TlsConnector::new()
+        let tls = native_tls::TlsConnector::new()
             .map_err(|e| e.to_string())?
             .connect(&host, stream)
             .map_err(|e| e.to_string())?;
+        // STARTTLS upgrades an existing IMAP session without a second greeting.
+        if mode == "ssl" {
+            imap_greeting(&mut BufReader::new(tls))?;
+        }
     }
     Ok(
         json!({"ok":true,"endpoint":format!("{host}:{port}"),"latencyMs":start.elapsed().as_millis()}),
@@ -1533,6 +1568,7 @@ async fn api(
             .map_err(|e| e.to_string())?;
     }
     if path == "/api/sync" {
+        check_delete_confirmation(&body)?;
         return tauri::async_runtime::spawn_blocking(move || {
             let mut d = shared.lock().map_err(|e| e.to_string())?;
             let cache = std::env::var_os("HOME")
@@ -1569,6 +1605,10 @@ async fn api(
     let mut d = shared.lock().map_err(|e| e.to_string())?;
     match path.as_str() {
         "/api/status" => Ok(status(&d)),
+        "/api/logs/clear" => {
+            d.logs.clear();
+            Ok(json!({}))
+        }
         "/api/draft" => Ok(d.draft.clone()),
         "/api/recovery" => Ok(json!(recovery_records(&d))),
         "/api/results" => Ok(json!(result_reports(&d))),
@@ -1618,6 +1658,15 @@ fn main() {
             app.state::<Shared>().lock().unwrap().microsoft_oauth = Some(Arc::new(
                 oauth::Manager::load_microsoft(data_dir.join("microsoft-oauth.json")),
             ));
+            // Start the standalone window only once the shared backend is ready.
+            let window = app
+                .config()
+                .app
+                .windows
+                .iter()
+                .find(|config| config.label == "main")
+                .ok_or("Missing main window configuration")?;
+            WebviewWindowBuilder::from_config(app, window)?.build()?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![api, logs])
@@ -1636,6 +1685,34 @@ mod tests {
     use super::*;
     fn config() -> Value {
         json!({"host1":"source.example","host2":"dest.example","user1":"a","user2":"b","pass1":" secret ","pass2":"p'word","security1":"ssl","security2":"starttls","dryRun":true,"providerSafeMode":true})
+    }
+    #[test]
+    fn probe_requires_a_bounded_positive_imap_greeting() {
+        for greeting in ["* ok ready\r\n", "* PREAUTH ready\r\n"] {
+            imap_greeting(&mut greeting.as_bytes()).unwrap();
+        }
+        for greeting in [
+            "",
+            "* OK",
+            "* OKAY nope\r\n",
+            "* BYE closed\r\n",
+            "220 SMTP\r\n",
+            &format!("* OK {}\r\n", "x".repeat(8192)),
+        ] {
+            assert!(imap_greeting(&mut greeting.as_bytes()).is_err());
+        }
+    }
+    #[test]
+    fn destructive_sync_requires_fresh_confirmation() {
+        let mut body = config();
+        body["syncDeletes"] = json!(true);
+        assert!(check_delete_confirmation(&body).is_ok());
+        body["dryRun"] = json!(false);
+        assert!(check_delete_confirmation(&body).is_err());
+        body["deleteConfirmed"] = json!(true);
+        assert!(check_delete_confirmation(&body).is_ok());
+        assert!(check_delete_confirmation(&recovery::settings(&body)).is_err());
+        assert!(check_delete_confirmation(&batch_recovery::clean(&body)).is_err());
     }
     #[test]
     fn google_tokens_are_private_files_and_endpoint_is_fixed() {

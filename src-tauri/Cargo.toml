@@ -2,28 +2,29 @@
 name = "imapsync-studio"
 version = "0.1.0"
 edition = "2021"
+rust-version = "1.94"
 license = "MIT"
 
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
+tauri-build = { version = "2.8.1", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+tauri = { version = "2.13.1", features = [] }
 serde_json = "1"
 serde = { version = "1", features = ["derive"] }
 chrono = "0.4"
 native-tls = "0.2"
 shell-words = "1"
 tempfile = "3"
-base64 = "0.22.1"
+base64 = "0.23.1"
 getrandom = "0.4"
-sha2 = "0.10.9"
+sha2 = { version = "0.11.3", features = ["oid"] }
 url = "2"
 reqwest = { version = "=0.13.5", default-features = false, features = ["blocking", "json", "form", "native-tls"] }
-keyring = { version = "3.6.3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
+keyring = "4.2.0"
 
-tauri-plugin-dialog = "=2.7.2"
+tauri-plugin-dialog = "2.9.0"
 ring = "0.17.14"
 
 [dev-dependencies]
-rsa = { version = "0.9.10", features = ["sha2", "getrandom"] }
+rsa = { version = "0.10.0", features = ["pkcs1v15"] }

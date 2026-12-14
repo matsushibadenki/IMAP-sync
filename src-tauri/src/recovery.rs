@@ -25,7 +25,10 @@ pub fn identity(body: &Value) -> String {
             .unwrap_or(if security == "ssl" { 993 } else { 143 });
         parts.push(json!([host, port, security, user]));
     }
-    format!("{:x}", Sha256::digest(serde_json::to_vec(&parts).unwrap()))
+    Sha256::digest(serde_json::to_vec(&parts).unwrap())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 pub fn settings(body: &Value) -> Value {
     let mut result = json!({"multipleAccounts":false});
@@ -190,6 +193,11 @@ mod tests {
     fn journal_survives_restart_without_credentials() {
         let dir = tempfile::tempdir().unwrap();
         let body = json!({"host1":"source","host2":"dest","user1":"a","user2":"b","pass1":"secret-one","pass2":"secret-two","accounts1":[{"password":"nested-secret"}],"clientSecret":"client-secret","access_token":"token-secret"});
+        // Existing journals and lock files use this lowercase SHA-256 filename.
+        assert_eq!(
+            identity(&body),
+            "f34fc15f8671d7cb80157ebb83451ac12713e9130f9b4ce19b95d899edb5bf97"
+        );
         let path = mark(dir.path(), &body).unwrap();
         let raw = std::fs::read_to_string(&path).unwrap();
         for secret in [

@@ -187,3 +187,19 @@ The initial UI verification above did not migrate mail. The roadmap integration 
 
 - 🟢 [Done] Removed the fixed synthetic Microsoft ID-token fixture that triggered GitHub push protection. The existing RSA/PKCE/claims validation test now generates a fresh 2048-bit RSA key pair and signed token in memory for each run. No generated private key or complete token is written to a file. Positive signature validation and all negative identity checks remain covered.
 - 🟢 [Done] RSA signing is a development-only dependency; production ID-token verification continues using ring. No push-protection bypass or secret allowlist was added.
+
+## History date filters and sorting (2026-11-04)
+
+- 🟢 [Done] Rust: 61 passed, 1 opt-in integration driver ignored. Date tests cover inclusive local start/exclusive next-day boundary, UTC/Japan offsets, unknown legacy dates, invalid ranges, deterministic newest/oldest ordering and export consistency across pagination. Loopback OAuth tests passed with local networking permitted.
+- 🟢 [Done] Production frontend build, strict all-target Clippy, formatting and diff checks passed.
+- 🟢 [Done] Playwright/Chrome at http://127.0.0.1:5173/, 1280×1000 and 375×1000, Japanese/English/Simplified Chinese. Verified date and sort requests, local day to UTC boundaries, visible labels, dialog layout without horizontal overflow, no page errors or framework overlay. Browser plugin/skill unavailable; used bundled Playwright with mocked Tauri responses. Screenshots and test script are outside the repository.
+- ⭕️ [Pending] Native WebView date-picker differences on Windows/Linux; native save-dialog interaction with these new filters. Backend export semantics are covered by Rust tests.
+
+## Desktop review and dependency refresh (2026-12-14)
+
+- 🟢 [Done] Tauri and CLI 2.13.1, tauri-build 2.8.1, dialog 2.9.0, Vite 8.4.2, keyring 4.2.0, SHA-2 0.11.3, base64 0.23.1 and test-only RSA 0.10.0. Updated lockfiles. The Rust toolchain minimum is now 1.94. The signed-token test generates keys in memory. A fixed digest regression checks that old recovery filenames still match.
+- 🟢 [Done] Rebuilt the local Apple Silicon engine with OpenSSL 3.5.10 and Mozilla::CA 20261204. Checked the packed CA bytes, the library version and the packaged executable hash. Updated the OpenSSL cache check and refreshed previously relocated native libraries. Vendored imapsync stayed at 2.314.
+- 🟢 [Done] Rust tests passed (63, one opt-in driver ignored), as did strict all-target Clippy, formatting, the production frontend build, three harness tests and all 13 disposable IMAP scenarios with the final engine. The transport probe now requires a positive bounded IMAP greeting. Real deletion sync requires explicit confirmation, which is excluded from restored settings.
+- 🟢 [Done] Chrome/Playwright with a simulated Tauri bridge at http://127.0.0.1:5173/ in Japanese (1180×820, 375×812), English (480×560) and Simplified Chinese (768×850). Checked the main, options, results and mixed-provider batch views. No blank app, horizontal document overflow, framework overlay or console/page errors. At 1180×820 checked focus on missing credentials, preview, copy, endpoint edits, log clearing across polls, reversed date correction after reopening, provider-safe mode, deletion cancellation and confirmation, and navigation to logs. Browser skill unavailable.
+- 🟢 [Done] Built and opened the debug macOS app. The standalone WebviewWindow loaded the bundled UI, reported the engine present and focused the missing password field from the readiness tab.
+- ⭕️ [Pending] Native Windows/Linux behavior, live Google/Microsoft consent, and persistence of existing system credentials across the keyring upgrade require separate verification.

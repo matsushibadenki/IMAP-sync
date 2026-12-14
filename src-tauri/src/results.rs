@@ -160,7 +160,7 @@ pub fn export_matching(
             .iter()
             .map(|r| r["rows"].as_array().map_or(0, Vec::len))
             .sum();
-        serde_json::to_vec_pretty(&json!({"version":1,"exportedAt":chrono::Utc::now().to_rfc3339(),"filters":{"query":filters["query"].as_str().unwrap_or("").trim(),"status":filters["status"].as_str().unwrap_or("all"),"mode":filters["mode"].as_str().unwrap_or("all")},"runCount":count,"rowCount":row_count,"reports":reports})).map_err(|_| "RESULTS_EXPORT_FAILED")?
+        serde_json::to_vec_pretty(&json!({"version":1,"exportedAt":chrono::Utc::now().to_rfc3339(),"filters":{"query":filters["query"].as_str().unwrap_or("").trim(),"status":filters["status"].as_str().unwrap_or("all"),"mode":filters["mode"].as_str().unwrap_or("all"),"from":filters["from"].as_str().unwrap_or(""),"until":filters["until"].as_str().unwrap_or(""),"sort":filters["sort"].as_str().unwrap_or("newest")},"runCount":count,"rowCount":row_count,"reports":reports})).map_err(|_| "RESULTS_EXPORT_FAILED")?
     };
     Ok((bytes, count))
 }
@@ -263,7 +263,7 @@ mod tests {
                 assert_eq!(json["reports"].as_array().unwrap().len(), total);
                 assert_eq!(
                     json["filters"],
-                    json!({"query":"SOURCE 日本語","status":status,"mode":mode})
+                    json!({"query":"SOURCE 日本語","status":status,"mode":mode,"from":"","until":"","sort":"newest"})
                 );
                 let mut expected = Vec::new();
                 for offset in (0..total).step_by(7) {
@@ -356,6 +356,22 @@ fn matching(mut reports: Vec<Value>, query: &Value) -> Result<Vec<Value>, String
     {
         return Err("RESULTS_FILTER".into());
     }
+    let boundary = |key: &str| -> Result<Option<chrono::DateTime<chrono::FixedOffset>>, String> {
+        match query.get(key) {
+            None | Some(Value::Null) => Ok(None),
+            Some(Value::String(s)) if s.is_empty() => Ok(None),
+            Some(Value::String(s)) => chrono::DateTime::parse_from_rfc3339(s)
+                .map(Some)
+                .map_err(|_| "RESULTS_FILTER".into()),
+            _ => Err("RESULTS_FILTER".into()),
+        }
+    };
+    let from = boundary("from")?;
+    let until = boundary("until")?;
+    let sort = query["sort"].as_str().unwrap_or("newest");
+    if !["newest", "oldest"].contains(&sort) || from.zip(until).is_some_and(|(a, b)| a >= b) {
+        return Err("RESULTS_FILTER".into());
+    }
     reports.retain(|report| {
         let rows = report["rows"].as_array().map(Vec::as_slice).unwrap_or(&[]);
         let status_matches = match status {
@@ -393,15 +409,40 @@ fn matching(mut reports: Vec<Value>, query: &Value) -> Result<Vec<Value>, String
             ]);
         }
         let haystack = searchable.join(" ").to_lowercase();
-        status_matches
+        let started = report["startedAt"]
+            .as_str()
+            .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok());
+        let date_matches = (from.is_none() && until.is_none())
+            || started.is_some_and(|date| {
+                from.is_none_or(|start| date >= start) && until.is_none_or(|end| date < end)
+            });
+        date_matches
+            && status_matches
             && mode_matches
             && text.split_whitespace().all(|word| haystack.contains(word))
     });
     reports.sort_by(|a, b| {
-        b["startedAt"]
-            .as_str()
-            .cmp(&a["startedAt"].as_str())
-            .then_with(|| b["id"].as_str().cmp(&a["id"].as_str()))
+        let timestamp = |r: &Value| {
+            r["startedAt"]
+                .as_str()
+                .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
+        };
+        // Unknown legacy dates stay last in both directions; IDs break ties deterministically.
+        match (timestamp(a), timestamp(b)) {
+            (Some(a_date), Some(b_date)) => {
+                let order = a_date
+                    .cmp(&b_date)
+                    .then_with(|| a["id"].as_str().cmp(&b["id"].as_str()));
+                if sort == "newest" {
+                    order.reverse()
+                } else {
+                    order
+                }
+            }
+            (Some(_), None) => std::cmp::Ordering::Less,
+            (None, Some(_)) => std::cmp::Ordering::Greater,
+            (None, None) => a["id"].as_str().cmp(&b["id"].as_str()),
+        }
     });
     Ok(reports)
 }
@@ -486,6 +527,43 @@ mod history_tests {
         let page = search(reports, &json!({"limit":999})).unwrap();
         assert_eq!(page["limit"], 50);
         assert_eq!(search(vec![], &json!({"offset":999})).unwrap()["offset"], 0);
+    }
+    #[test]
+    fn date_boundaries_sorting_and_export_use_the_same_instants() {
+        let mut reports = Vec::new();
+        for (id, date) in [
+            ("before", "2026-11-02T14:59:59Z"),
+            ("start", "2026-11-02T15:00:00Z"),
+            ("end", "2026-11-03T14:59:59Z"),
+            ("after", "2026-11-03T15:00:00Z"),
+            ("unknown", ""),
+        ] {
+            let mut report = run(id, &["success"], false, true, false);
+            report["startedAt"] = json!(date);
+            reports.push(report);
+        }
+        let filters = json!({"from":"2026-11-03T00:00:00+09:00","until":"2026-11-04T00:00:00+09:00","sort":"oldest","limit":1});
+        let page = search(reports.clone(), &filters).unwrap();
+        assert_eq!(page["total"], 2);
+        assert_eq!(page["reports"][0]["id"], "start");
+        let (bytes, count) = export_matching(reports.clone(), &filters, "json").unwrap();
+        let exported: Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(count, 2);
+        assert_eq!(exported["reports"][1]["id"], "end");
+        assert_eq!(exported["filters"]["from"], filters["from"]);
+        for sort in ["newest", "oldest"] {
+            let page = search(reports.clone(), &json!({"sort":sort})).unwrap();
+            assert_eq!(page["reports"][4]["id"], "unknown");
+        }
+        for invalid in [
+            json!({"from":"bad"}),
+            json!({"until":42}),
+            json!({"sort":"bad"}),
+            json!({"from":"2026-11-04T00:00:00Z","until":"2026-11-03T00:00:00Z"}),
+        ] {
+            assert!(search(reports.clone(), &invalid).is_err());
+            assert!(export_matching(reports.clone(), &invalid, "csv").is_err());
+        }
     }
     #[test]
     fn only_resolved_complete_runs_are_deletable() {

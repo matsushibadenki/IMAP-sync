@@ -736,7 +736,7 @@ button:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
 #multiple-accounts-btn[aria-pressed="true"] { color:var(--accent-2); border-color:var(--accent); background:#eef9f7; }
 .connections-panel.multiple-accounts .single-credential { display:none; }
 .connections-panel.multiple-accounts [for^="security"] { grid-column:auto; }
-.connections-panel.multiple-accounts .field:has(select) { grid-column:span 6; }
+.connections-panel.multiple-accounts .field:has([id^="security"]) { grid-column:span 6; }
 .connection-card { min-width:0; }
 .account-sheet { padding:0 15px 15px; }
 .sheet-scroll { overflow:auto; max-height:400px; border:1px solid var(--soft); border-radius:6px; }
@@ -801,3 +801,70 @@ button:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
 
 .preset-info { border:0; background:none; color:var(--muted); cursor:help; padding:0 3px; font-size:14px; line-height:1; }
 .preset-info:focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:3px; }
+
+.history-dates { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:8px; }
+.history-dates input,.history-dates select { width:100%; min-width:0; }
+@media(max-width:560px) { .history-dates {grid-template-columns:repeat(2,minmax(0,1fr));} .history-dates label:last-child {grid-column:1/-1;} }
+
+/* Keep the active mode and workspace navigation reachable at the minimum window size. */
+.panel-body { padding-top: 4px; }
+.test-result:empty { display: none; }
+.test-result, .toast, #delete-sync-target { overflow-wrap: anywhere; }
+.field, .field > *, .advanced-grid, .safety-box { min-width: 0; }
+.panel-tab { font-size: 13px; }
+.panel-tabs { flex-wrap: wrap; }
+#delete-sync-dialog {
+    width: min(430px, calc(100vw - 32px));
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--ink);
+}
+#delete-sync-dialog::backdrop { background: rgb(15 23 42 / 35%); }
+#delete-sync-title { font-size: 16px; margin: 0; }
+#delete-sync-description { margin: 12px 0 6px; }
+#delete-sync-target { display: block; margin-bottom: 20px; }
+#history-date-error { color: var(--danger); font-size: 13px; margin-top: 8px; }
+.history-dates input[aria-invalid="true"] { border-color: var(--danger); }
+#results-dialog .toast { bottom: 16px; }
+@media (min-width: 901px) {
+    .options-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; }
+    .advanced-grid { display: contents; }
+    .advanced-grid > .form-grid { grid-column: 2; grid-row: 1 / span 2; }
+    .safety-box { grid-column: 1; }
+}
+@media (max-width: 950px) {
+    .workspace-toolbar { flex-wrap: wrap; gap: 6px; }
+    .workspace-toolbar .panel-tabs { flex-basis: 100%; }
+    .panel-tab { padding: 8px 10px; }
+    .connection-grid:has(.oauth-cell) { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+    .app-shell { padding-top: 8px; }
+    .progress-strip { gap: 8px; padding: 8px; margin-bottom: 6px; }
+    .progress-strip .stats { flex: 1; gap: 4px; }
+    .progress-strip .stat { padding: 4px 6px; }
+    .progress-strip .stat b { font-size: 14px; }
+    .progress-strip .meter { width: 44px; height: 44px; }
+    .progress-actions { gap: 8px; }
+    .progress-actions .round-action { width: 66px; height: 66px; min-height: 66px; }
+    .panel-tabs { gap: 3px; }
+    .panel-tab { font-size: 12px; padding: 7px; }
+    .panel-header { flex-wrap: wrap; gap: 8px; padding: 10px 14px; }
+    .connection-head { padding: 10px 12px; }
+    .connection-card .form-grid { padding: 12px; gap: 10px; }
+    .connection-card .field.span-4 { grid-column: span 4; }
+    .connection-card .field.span-2 { grid-column: span 2; }
+    .results-toolbar { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .results-run-label { grid-column: 1/-1; min-width: 0; }
+    .history-pages { gap: 4px; }
+}
+@media (max-width: 440px) {
+    .progress-heading .panel-title { display: none; }
+    .progress-heading:has([hidden]) { display: none; }
+    .progress-strip .stat { padding-inline: 4px; }
+    .progress-strip .stat span { font-size: 10px; }
+    #results-dialog { padding: 14px; }
+}
+.oauth-cell .google-connect { white-space: normal; line-height: 1.25; padding-block: 4px; text-wrap: balance; }

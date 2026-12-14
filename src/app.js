@@ -25,7 +25,7 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
                 logs: 'ログ', logsSub: '実行ログ、エラー、生成されたコマンドを時系列で確認できます。',
                 all: 'すべて', errors: 'エラー', commands: 'コマンド', autoscroll: '自動スクロール ON', autoscrollOff: '自動スクロール OFF', clear: 'クリア',
                 emptyLog: 'まだログはありません。設定を入力してプレビューまたは同期を開始してください。',
-                progress: '進捗', messages: 'messages', errorCount: 'errors', elapsed: 'elapsed',
+                progress: '進捗', messages: '転送数', errorCount: 'エラー', elapsed: '経過時間',
                 readiness: '実行前チェック', checkSource: '転送元の必須項目', checkDestination: '転送先の必須項目', checkSafe: '初回はドライラン推奨', checkRate: '速度制限または配慮モード', checkPreview: 'コマンドプレビュー生成',
                 commandPreview: 'コマンドプレビュー', redacted: 'パスワードは伏せて表示します。', preview: 'プレビュー', copy: 'コピー', start: '同期開始', stop: '停止',
                 previewReady: 'コマンドプレビューを更新しました。', started: '同期を開始しました。', stopped: '同期を停止しました。', copied: 'コマンドをコピーしました。', sampleLoaded: 'サンプル設定を入力しました。',
@@ -105,6 +105,27 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
         Object.assign(i18n.ja,{"microsoftAuth": "Microsoft OAuth", "connectMicrosoft": "Microsoftで認証", "microsoftCredential": "Microsoft認証", "microsoftWaiting": "ブラウザーでMicrosoft認証を完了してください", "microsoftFailure": "Microsoft認証に失敗しました。アプリ登録・同意・IMAPの設定を確認してください。", "microsoftMismatch": "選択したMicrosoftアカウントが入力したユーザー名と一致しません。", "microsoftReconnect": "Microsoftアカウントを再認証してください。", "microsoftDenied": "Microsoft認証が拒否またはキャンセルされました。", "oauthSettings": "OAuth設定", "oauthProvider": "認証サービス", "microsoftClientHelp": "Microsoft Entraでアプリを登録し、組織と個人のアカウントを許可します。モバイル／デスクトップのリダイレクトURIを http://localhost/oauth/callback に設定し、Exchange Onlineの委任アクセス許可 IMAP.AccessAsUser.All を追加してください。クライアントシークレットは不要です。", "presetExchange": "Microsoft 365 / Exchange Online用。Microsoft OAuthを選択します。管理者によるIMAPの有効化・アプリへの同意が必要な場合があります。社内ExchangeはカスタムIMAPで指定してください。", "presetOutlook": "Outlook.com / Hotmail / Live用。Microsoft OAuthを選択します。Outlook側のIMAPアクセス設定も確認してください。"});
         Object.assign(i18n.en,{"microsoftAuth": "Microsoft OAuth", "connectMicrosoft": "Sign in with Microsoft", "microsoftCredential": "Microsoft sign-in", "microsoftWaiting": "Complete Microsoft sign-in in your browser", "microsoftFailure": "Microsoft sign-in failed. Check app registration, consent and IMAP settings.", "microsoftMismatch": "The selected Microsoft account does not match the entered username.", "microsoftReconnect": "Sign in to the Microsoft account again.", "microsoftDenied": "Microsoft authorization was denied or cancelled.", "oauthSettings": "OAuth settings", "oauthProvider": "Provider", "microsoftClientHelp": "Register an Entra application supporting work/school and personal Microsoft accounts. Add the Mobile/Desktop redirect URI http://localhost/oauth/callback and Exchange Online delegated permission IMAP.AccessAsUser.All. No client secret is required.", "presetExchange": "For Microsoft 365 / Exchange Online. Selects Microsoft OAuth. Administrators may need to enable IMAP and consent to the app. Use Custom IMAP for on-premises Exchange.", "presetOutlook": "For Outlook.com / Hotmail / Live. Selects Microsoft OAuth. Also check IMAP access in Outlook settings."});
         Object.assign(i18n.zh,{"microsoftAuth": "Microsoft OAuth", "connectMicrosoft": "使用 Microsoft 登录", "microsoftCredential": "Microsoft 认证", "microsoftWaiting": "请在浏览器中完成 Microsoft 登录", "microsoftFailure": "Microsoft 认证失败，请检查应用注册、同意及 IMAP 设置。", "microsoftMismatch": "选择的 Microsoft 账户与输入的用户名不一致。", "microsoftReconnect": "请重新认证 Microsoft 账户。", "microsoftDenied": "Microsoft 认证被拒绝或已取消。", "oauthSettings": "OAuth 设置", "oauthProvider": "认证服务", "microsoftClientHelp": "在 Entra 注册支持工作／学校及个人 Microsoft 账户的应用。添加移动／桌面重定向 URI http://localhost/oauth/callback 和 Exchange Online 委托权限 IMAP.AccessAsUser.All。不需要客户端密钥。", "presetExchange": "用于 Microsoft 365 / Exchange Online，自动选择 Microsoft OAuth。可能需要管理员启用 IMAP 并同意应用。本地 Exchange 请使用自定义 IMAP。", "presetOutlook": "用于 Outlook.com / Hotmail / Live，自动选择 Microsoft OAuth。请同时检查 Outlook 的 IMAP 访问设置。"});
+        Object.assign(i18n.ja, {
+            engineCheck:'転送エンジン', deleteTitle:'転送先のメールを削除しますか？', deleteStart:'削除を含めて同期',
+            previewEmpty:'設定を入力し、プレビューを押してください。', copyFailed:'コピーできませんでした。', invalidDates:'終了日は開始日以降を選択してください。',
+            checkSafe:'ドライランを有効化', requiredField:'未入力の項目があります。', checkPort:'ポート番号は1〜65535で指定してください。',
+            checkAccounts:'転送元と転送先を同じ行に入力してください。', checkIdentity:'転送元と転送先に別のメールボックスを指定してください。',
+            checkDuplicate:'同じ転送先が複数の行にあります。', testOk:'IMAP応答あり', checkOAuth:'認証を完了してください。'
+        });
+        Object.assign(i18n.en, {
+            engineCheck:'Migration engine', deleteTitle:'Delete messages at the destination?', deleteStart:'Sync with deletions',
+            previewEmpty:'Enter your settings and select Preview.', copyFailed:'Could not copy the preview.', invalidDates:'The end date must be on or after the start date.',
+            checkSafe:'Dry run enabled', requiredField:'Complete the required field.', checkPort:'Enter a port from 1 to 65535.',
+            checkAccounts:'Enter each source and destination on the same row.', checkIdentity:'Choose different source and destination mailboxes.',
+            checkDuplicate:'A destination is used on more than one row.', testOk:'IMAP responded', checkOAuth:'Sign in to this account.'
+        });
+        Object.assign(i18n.zh, {
+            engineCheck:'迁移引擎', deleteTitle:'要删除目标邮箱中的邮件吗？', deleteStart:'同步并删除',
+            previewEmpty:'输入设置后，请点击预览。', copyFailed:'无法复制预览。', invalidDates:'结束日期不能早于开始日期。',
+            checkSafe:'已启用试运行', requiredField:'请填写必填项。', checkPort:'请输入 1 至 65535 之间的端口号。',
+            checkAccounts:'请在同一行输入来源和目标账户。', checkIdentity:'请选择不同的来源邮箱和目标邮箱。',
+            checkDuplicate:'多行使用了同一目标账户。', testOk:'IMAP 已响应', checkOAuth:'请先登录此账户。'
+        });
         const state = {
             lang: localStorage.getItem('imapsync-lang') || 'ja',
             resumeBatch: null, resumeResults: [], resultReports: [], resultsBusy:false, historyLoading:false, historyOffset:0, historyLimit:20, historyTotal:0, historyRequest:0, historyDeleteId:null, historyPolicyDays:null, historyMaintenance:null,
@@ -112,7 +133,7 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
             logs: [],
             filter: 'all',
             autoscroll: true,
-            previewReady: false,
+            previewReady: false, previewRequest: 0, engineReady: null,
             startedAt: null,
             running: false,
             submitting: false,
@@ -140,6 +161,10 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
             return ok ? '✓' : '•';
         }
 
+        Object.assign(i18n.ja,{"historyFrom": "開始日", "historyTo": "終了日", "historySort": "並び順", "historyNewest": "新しい順", "historyOldest": "古い順", "historyDateHelp": "実行開始日を端末のタイムゾーンで指定します。終了日を含みます。"});
+        Object.assign(i18n.en,{"historyFrom": "From", "historyTo": "Through", "historySort": "Sort", "historyNewest": "Newest first", "historyOldest": "Oldest first", "historyDateHelp": "Filter by run start date in your local time zone. Includes the entire end date."});
+        Object.assign(i18n.zh,{"historyFrom": "开始日期", "historyTo": "结束日期", "historySort": "排序", "historyNewest": "最新优先", "historyOldest": "最早优先", "historyDateHelp": "按设备时区的运行开始日期筛选，包含结束日期全天。"});
+
         function applyTranslations() {
             document.documentElement.lang = state.lang;
             document.querySelectorAll('[data-i18n]').forEach(el => {
@@ -155,6 +180,7 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
             captureAccounts(); renderAccounts();
             $('#history-search').placeholder=t('historySearch');
             if($('#results-dialog').open) renderResultRows();
+            for(const side of [1,2])clearTest(side);
             updateAccountCount();
             updateStatusUi();
         }
@@ -199,7 +225,6 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
 
         function accountDraftChanged() {
             captureAccounts();
-            state.previewReady=false;
             saveDraft();
             updateReadiness();
         }
@@ -274,6 +299,9 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
         }
         function changePreset(side) {
             captureAccounts();
+            clearTest(side);
+            $('#pass'+side).value='';
+            for(const account of state['accounts'+side])account.password='';
             const ids=['host','port','security'],provider=$('#provider'+side).value,preset=PRESETS[provider];
             if((state.appliedPresets[side]||'custom')==='custom')state.customEndpoints[side]=ids.map(id=>$('#'+id+side).value);
             if(preset) {
@@ -372,20 +400,59 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
         }
 
         function resumeComplete(index) {return Boolean(state.resumeBatch)&&state.resumeResults.some(r=>r.row===index+1&&r.interrupted!==true);}
-        function requiredComplete(prefix) {
-            if (!state.multipleAccounts) return $(`#host${prefix}`).value.trim() && $(`#user${prefix}`).value.trim() && (usesOAuth(prefix)?oauthReady(prefix,$(`#user${prefix}`).value):$(`#pass${prefix}`).value.trim());
-            const source=sheetAccounts(1), destination=sheetAccounts(2);
-            const active=source.map((a,i)=>a.user||a.password||destination[i]?.user||destination[i]?.password);
-            return $(`#host${prefix}`).value.trim() && active.some(Boolean) && sheetAccounts(prefix).every((a,i)=>!active[i]||resumeComplete(i)||(a.user&&(usesOAuth(prefix)?oauthReady(prefix,a.user):a.password)));
+        function connectionIssues() {
+            const issues={};
+            const sheets=state.multipleAccounts?[null,sheetAccounts(1),sheetAccounts(2)]:null;
+            const active=sheets?.[1].map((a,i)=>Boolean(a.user||a.password||sheets[2][i]?.user||sheets[2][i]?.password));
+            for(const side of [1,2]) {
+                const host=$('#host'+side),port=$('#port'+side);
+                const fail=(element,key)=>{issues[side]={element,key};};
+                if(!host.value.trim())fail(host,'requiredField');
+                else if(port.value.trim()&&(!/^\d+$/.test(port.value.trim())||Number(port.value)<1||Number(port.value)>65535))fail(port,'checkPort');
+                else if(!sheets) {
+                    const user=$('#user'+side),pass=$('#pass'+side);
+                    if(!user.value.trim())fail(user,'requiredField');
+                    else if(usesOAuth(side)) {
+                        if(!oauthReady(side,user.value))fail($('#oauth-single-'+side+' [data-google-connect]'),'checkOAuth');
+                    } else if(!pass.value.trim())fail(pass,'requiredField');
+                } else {
+                    if(!active.some(Boolean))fail($('#accounts-'+side+' input'),'checkAccounts');
+                    for(const [i,account] of sheets[side].entries()) {
+                        if(issues[side])break;
+                        if(!active[i]||resumeComplete(i))continue;
+                        const row=$('#accounts-'+side).children[i];
+                        if(!account.user)fail(row.querySelector('input'),'checkAccounts');
+                        else if(usesOAuth(side)) {
+                            if(!oauthReady(side,account.user))fail(row.querySelector('[data-google-connect]'),'checkOAuth');
+                        } else if(!account.password.trim())fail(row.querySelector('input[type=password]'),'requiredField');
+                    }
+                }
+            }
+            return issues;
+        }
+
+        function validateConnections() {
+            const issue=Object.values(connectionIssues())[0];
+            if(!issue)return true;
+            selectPanel(0);
+            issue.element.focus({preventScroll:true});
+            issue.element.scrollIntoView({block:'center'});
+            showToast(t(issue.key));
+            return false;
         }
 
         function updateReadiness() {
-            const source = requiredComplete('1');
-            const destination = requiredComplete('2');
-            const safe = $('#dryRun').checked || confirmDeletesAcknowledged();
+            const issues=connectionIssues();
+            const source=!issues[1],destination=!issues[2];
+            const safe = $('#dryRun').checked;
+            $('#start-btn span').textContent=t(safe?'dryRun':'start');
+            const engineLabel=$('[data-check="engine"] [data-i18n]');
+            engineLabel.textContent=t(state.engineReady===false?'bundledEngineMissing':'engineCheck');
+            $('#copy-btn').disabled=!state.previewReady;
+            if(!state.previewReady) $('#command-preview').textContent=t('previewEmpty');
             const rate = $('#providerSafeMode').checked || Boolean($('#bandwidthKb').value.trim()) || Boolean($('#maxMessagesPerSecond').value.trim());
             const preview = state.previewReady;
-            const checks = { source, destination, safe, rate, preview };
+            const checks = { engine:state.engineReady, source, destination, safe, rate, preview };
             Object.entries(checks).forEach(([key, ok]) => {
                 const item = document.querySelector(`[data-check="${key}"]`);
                 item.classList.toggle('ok', ok);
@@ -393,12 +460,22 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
             });
         }
 
-        function confirmDeletesAcknowledged() {
-            return !$('#syncDeletes').checked || $('#dryRun').checked;
+        function confirmDeletes(data) {
+            const dialog=$('#delete-sync-dialog');
+            $('#delete-sync-target').textContent=data.multipleAccounts
+                ? data.host2 : data.user2+' · '+data.host2;
+            // Escape must never reuse a previous affirmative return value.
+            dialog.returnValue='cancel';
+            return new Promise(resolve=>{
+                dialog.addEventListener('close',()=>resolve(dialog.returnValue==='delete'),{once:true});
+                dialog.showModal();
+            });
         }
 
         function showToast(message) {
             const toast = $('#toast');
+            const owner=$('dialog[open]')||document.body;
+            if(toast.parentElement!==owner)owner.append(toast);
             toast.textContent = message;
             toast.classList.add('show');
             clearTimeout(showToast.timer);
@@ -406,21 +483,39 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
         }
 
         async function api(path, options = {}) {
-            try {return await invoke('api', {path, body:JSON.parse(options.body || '{}')});} catch(error) {if(!path.startsWith('/api/oauth/')&&String(error).includes('_OAUTH_'))throw Error(oauthError(error,String(error).includes('MICROSOFT')?'microsoft':'google'));if(String(error).includes('IMAPSYNC_BUNDLED_MISSING'))throw Error(t('bundledEngineMissing'));if(String(error).includes('RESULTS_EXPORT_EMPTY'))throw Error(t('historyExportEmpty'));if(String(error).includes('HISTORY_POLICY_'))throw Error(t('historyPolicyError'));if(String(error).includes('RESULTS_PROTECTED'))throw Error(t('historyProtected'));if(String(error).includes('RESULTS_DELETE_FAILED'))throw Error(t('historyDeleteFailed'));if(String(error).includes('RESULTS_FILTER'))throw Error(t('historyFilterError'));if(String(error).includes('RESULTS_SELECTION'))throw Error(t('resultsSelectionError'));if(String(error).includes('RESULTS_EXPORT_FAILED')||String(error).includes('RESULTS_FORMAT'))throw Error(t('resultsExportError'));if(String(error).includes('RESULTS_UNAVAILABLE'))throw Error(t('resultsUnavailable'));if(String(error).includes('BATCH_RECOVERY_CHANGED'))throw Error(t('batchRecoveryChanged'));if(String(error).includes('BATCH_RECOVERY_INVALID'))throw Error(t('batchRecoveryInvalid'));if(String(error).includes('RECOVERY_PAIR_BUSY'))throw Error(t('pairBusy'));if(String(error).includes('RECOVERY_PROCESS_CHECK'))throw Error(t('processCheck'));throw error;}
+            try {return await invoke('api', {path, body:JSON.parse(options.body || '{}')});} catch(error) {
+                if(String(error).includes('Source and destination must be different mailboxes'))throw Error(t('checkIdentity'));
+                if(String(error).includes('duplicate destination account'))throw Error(t('checkDuplicate')+' '+String(error).match(/\d+/)?.[0]);
+                if(!path.startsWith('/api/oauth/')&&String(error).includes('_OAUTH_'))throw Error(oauthError(error,String(error).includes('MICROSOFT')?'microsoft':'google'));if(String(error).includes('IMAPSYNC_BUNDLED_MISSING'))throw Error(t('bundledEngineMissing'));if(String(error).includes('RESULTS_EXPORT_EMPTY'))throw Error(t('historyExportEmpty'));if(String(error).includes('HISTORY_POLICY_'))throw Error(t('historyPolicyError'));if(String(error).includes('RESULTS_PROTECTED'))throw Error(t('historyProtected'));if(String(error).includes('RESULTS_DELETE_FAILED'))throw Error(t('historyDeleteFailed'));if(String(error).includes('RESULTS_FILTER'))throw Error(t('historyFilterError'));if(String(error).includes('RESULTS_SELECTION'))throw Error(t('resultsSelectionError'));if(String(error).includes('RESULTS_EXPORT_FAILED')||String(error).includes('RESULTS_FORMAT'))throw Error(t('resultsExportError'));if(String(error).includes('RESULTS_UNAVAILABLE'))throw Error(t('resultsUnavailable'));if(String(error).includes('BATCH_RECOVERY_CHANGED'))throw Error(t('batchRecoveryChanged'));if(String(error).includes('BATCH_RECOVERY_INVALID'))throw Error(t('batchRecoveryInvalid'));if(String(error).includes('RECOVERY_PAIR_BUSY'))throw Error(t('pairBusy'));if(String(error).includes('RECOVERY_PROCESS_CHECK'))throw Error(t('processCheck'));throw error;}
         }
 
-        async function updatePreview(silent = false) {
+        function invalidatePreview() {
+            ++state.previewRequest;
+            state.previewReady=false;
+        }
+        async function updatePreview(silent = false, data = getFormData()) {
+            invalidatePreview();
+            updateReadiness();
+            const request=state.previewRequest;
             const payload = await api('/api/preview', {
                 method: 'POST',
-                body: JSON.stringify(getFormData())
+                body: JSON.stringify(data)
             });
+            if(request!==state.previewRequest)return false;
             $('#command-preview').textContent = payload.commandPreview;
             state.previewReady = true;
             updateReadiness();
             if (!silent) showToast(t('previewReady'));
+            return true;
         }
 
+        const testRequests={1:0,2:0};
+        function clearTest(index) {
+            ++testRequests[index];
+            $('#test-result-'+index).textContent='';
+        }
         async function testConnection(index) {
+            const request=++testRequests[index];
             const resultEl = $(`#test-result-${index}`);
             resultEl.textContent = '...';
             try {
@@ -432,10 +527,12 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
                         security: $(`#security${index}`).value
                     })
                 });
+                if(request!==testRequests[index])return;
                 resultEl.textContent = `${t('testOk')} · ${payload.endpoint} · ${payload.latencyMs}ms`;
                 resultEl.style.color = 'var(--success)';
             } catch (error) {
-                resultEl.textContent = `${t('testFail')} · ${error.message}`;
+                if(request!==testRequests[index])return;
+                resultEl.textContent = `${t('testFail')} · ${error.message||String(error)}`;
                 resultEl.style.color = 'var(--danger)';
             }
         }
@@ -502,7 +599,8 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
             const dot = $('#status-dot');
             const label = $('#status-text');
             dot.className = 'dot';
-            $('#start-btn').disabled = state.running || state.submitting || Boolean(state.oauthBusy);
+            $('#start-btn').disabled = locked;
+            $('#preview-btn').disabled = locked;
             $('#stop-btn').disabled = !state.running || state.stopping || state.stopPending;
             $('#multiple-accounts-btn').disabled = state.running || state.submitting || Boolean(state.oauthBusy);
             $('#add-account-row').disabled = state.running || state.submitting || Boolean(state.oauthBusy);
@@ -543,7 +641,10 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
             if(state.resumeBatch&&state.resumeActive&&!status.running&&!status.dryRun&&typeof status.lastExitCode==='number'&&status.batch?.completed===status.batch?.total) {
                 state.resumeBatch=null;state.resumeResults=[];state.resumeActive=false;saveDraft();
             }
-            if (status.commandPreview) $('#command-preview').textContent = status.commandPreview;
+            if(state.running && status.commandPreview && !state.previewReady) {
+                $('#command-preview').textContent=status.commandPreview;
+                state.previewReady=true;
+            }
             updateStatusUi();
             updateMetrics();
             updateElapsed();
@@ -557,16 +658,19 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
 
         let draftSignature='';
         function saveDraft() {
-            const data = getFormData();
+            invalidatePreview();
+            const current=getFormData();
+            const data = {...current};
             data.pass1 = '';
             data.pass2 = '';
             for (const side of [1,2]) data[`accounts${side}`] = data[`accounts${side}`].map(a=>({...a,password:''}));
             localStorage.setItem('imapsync-draft', JSON.stringify(data));
-            api('/api/save-draft',{body:JSON.stringify(getFormData())}).catch(e=>showToast(String(e)));
-            draftSignature=JSON.stringify(getFormData());
+            draftSignature=JSON.stringify(current);
+            api('/api/save-draft',{body:draftSignature}).catch(e=>showToast(String(e)));
         }
 
         function applyDraft(data) {
+            for(const side of [1,2])clearTest(side);
             state.resumeActive=false;
             state.resumeBatch=data.resumeBatch||null;
             state.resumeResults=Array.isArray(data.resumeResults)?data.resumeResults:[];
@@ -609,17 +713,22 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
                 const el = document.getElementById(key);
                 if (el) el.value = value;
             });
+            for(const side of [1,2]){
+                $('#pass'+side).value='';
+                $('#security'+side).value='ssl';
+                clearTest(side);
+            }
+            $('#syncDeletes').checked=false;
             $('#dryRun').checked = true;
             $('#providerSafeMode').checked = true;
             $('#automapFolders').checked = true;
             $('#subscribeFolders').checked = true;
-            if(state.multipleAccounts) {
-                for(const side of [1,2]) state[`accounts${side}`]=Array.from({length:3},(_,i)=>({user:`account${i+1}@example.com`,password:''}));
-                renderAccounts();
-            }
-            state.previewReady = false;
-            updateReadiness();
+            for(const side of [1,2]) state['accounts'+side]=Array.from({length:3},(_,i)=>({
+                user:state.multipleAccounts?'account'+(i+1)+'@example.com':'',password:''
+            }));
+            renderAccounts();
             saveDraft();
+            updateReadiness();
             showToast(t('sampleLoaded'));
         }
 
@@ -630,7 +739,17 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
             renderLogs();
         });
 
-        function historyFilters() {return {query:$('#history-search').value,status:$('#history-status').value,mode:$('#history-mode').value};}
+        function historyFilters() {
+            const boundary=(id,nextDay=false)=>{
+                const value=$('#history-'+id).value;
+                if(!value)return '';
+                const date=new Date(value+'T00:00:00');
+                if(nextDay)date.setDate(date.getDate()+1);
+                return date.toISOString();
+            };
+            return {query:$('#history-search').value,status:$('#history-status').value,mode:$('#history-mode').value,
+                from:boundary('from'),until:boundary('to',true),sort:$('#history-sort').value};
+        }
         function selectedReport() {return state.resultReports.find(r=>r.id===$('#results-run').value);}
         function updateResultActions() {
             const report=selectedReport(),busy=state.resultsBusy||state.historyLoading;
@@ -652,7 +771,7 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
             $('#history-maintenance-yes').disabled=busy;
             $('#history-maintenance-no').disabled=busy;
             $('#results-close').disabled=state.resultsBusy;
-            for(const id of ['history-search','history-status','history-mode']) $('#'+id).disabled=state.resultsBusy;
+            for(const id of ['history-search','history-status','history-mode','history-from','history-to','history-sort']) $('#'+id).disabled=state.resultsBusy;
             $('#results-dialog').setAttribute('aria-busy',String(busy));
             $('#history-count').textContent=`${state.historyTotal?state.historyOffset+1:0}–${Math.min(state.historyOffset+state.historyLimit,state.historyTotal)} / ${state.historyTotal}`;
             $('#results-select-failed').disabled=busy||state.running||!report?.rows?.some(r=>['failed','stopped'].includes(r.status));
@@ -665,8 +784,9 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
         function renderResultRows() {
             hideHistoryDelete();
             const report=selectedReport();
-            $('#results-empty').hidden=Boolean(report?.rows?.length);
-            $('#results-empty').textContent=t($('#history-search').value||$('#history-status').value!=='all'||$('#history-mode').value!=='all'?'historyNoMatches':'resultsEmpty');
+            $('.results-scroll').hidden=!report?.rows?.length;
+            $('#results-empty').hidden=Boolean(report?.rows?.length)||!$('#history-date-error').hidden;
+            $('#results-empty').textContent=t($('#history-search').value||$('#history-status').value!=='all'||$('#history-mode').value!=='all'||$('#history-from').value||$('#history-to').value?'historyNoMatches':'resultsEmpty');
             $('#results-rows').innerHTML=(report?.rows||[]).map(row=>`<tr><td><input type="checkbox" data-result-row="${row.row}" data-status="${escapeHtml(row.status)}" aria-label="${escapeHtml(t('resultsRow'))} ${row.row}"></td><td>${row.row}</td><td>${escapeHtml(row.source)}</td><td>${escapeHtml(row.destination)}</td><td data-result-status="${escapeHtml(row.status)}">${escapeHtml(t('results'+row.status[0].toUpperCase()+row.status.slice(1)))}</td><td>${row.exitCode??'—'}</td></tr>`).join('');
             $('#results-select-failed').checked=false;updateResultActions();
         }
@@ -674,7 +794,16 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
         function cancelHistoryRequests() {clearTimeout(loadResults.timer);++state.historyRequest;state.historyLoading=false;hideHistoryDelete();updateResultActions();}
         async function loadResults({reset=false}={}) {
             clearTimeout(loadResults.timer);hideHistoryDelete();
-            const request=++state.historyRequest,selected=$('#results-run').value;
+            const request=++state.historyRequest,selected=reset?'':$('#results-run').value;
+            const from=$('#history-from'),to=$('#history-to');
+            const invalid=from.validity.badInput||to.validity.badInput||Boolean(from.value&&to.value&&from.valueAsNumber>to.valueAsNumber);
+            $('#history-date-error').hidden=!invalid;
+            for(const el of [from,to])el.setAttribute('aria-invalid',String(invalid));
+            if(invalid) {
+                state.historyLoading=false;
+                state.resultReports=[];state.historyTotal=0;state.historyOffset=0;
+                $('#results-run').innerHTML='';renderResultRows();return;
+            }
             if(reset)state.historyOffset=0;
             state.historyLoading=true;updateResultActions();
             try {
@@ -694,7 +823,7 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
         }
         $('#history-search').addEventListener('input',scheduleHistorySearch);
         $('#history-search').addEventListener('search',scheduleHistorySearch);
-        for(const id of ['history-status','history-mode']) $('#'+id).addEventListener('change',()=>loadResults({reset:true}).catch(error=>showToast(error.message||String(error))));
+        for(const id of ['history-status','history-mode','history-from','history-to','history-sort']) $('#'+id).addEventListener('change',()=>loadResults({reset:true}).catch(error=>showToast(error.message||String(error))));
         $('#history-prev').addEventListener('click',()=>{state.historyOffset=Math.max(0,state.historyOffset-state.historyLimit);loadResults().catch(error=>showToast(error.message||String(error)));});
         $('#history-next').addEventListener('click',()=>{state.historyOffset+=state.historyLimit;loadResults().catch(error=>showToast(error.message||String(error)));});
         $('#history-refresh').addEventListener('click',()=>loadResults().catch(error=>showToast(error.message||String(error))));
@@ -717,7 +846,8 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
             state.historyPolicyDays=null;
             try {const policy=await api('/api/results/policy');state.historyPolicyDays=policy.days;$('#history-retention').value=String(policy.days);}
             catch(error){showToast(error.message||String(error));}
-            try {await loadResults();if(!$('#results-dialog').open)$('#results-dialog').showModal();}
+            if(!$('#results-dialog').open)$('#results-dialog').showModal();
+            try {await loadResults();}
             catch(error){showToast(error.message||String(error));}
         });
         const historyMessage=(key,values)=>Object.entries(values).reduce((text,[key,value])=>text.replaceAll('{'+key+'}',String(value)),t(key));
@@ -763,7 +893,7 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
             try {
                 const rows=[...document.querySelectorAll('#results-rows input:checked')].map(el=>Number(el.dataset.resultRow));
                 const record=await api('/api/results/retry',{body:JSON.stringify({id:$('#results-run').value,rows})});
-                applyDraft({...record.settings,dryRun:true,pass1:'',pass2:'',resumeBatch:record.id,resumeResults:[]});saveDraft();state.previewReady=false;updateReadiness();selectPanel(0);$('#results-dialog').close();showToast(t('resultsPrepared'));
+                applyDraft({...record.settings,dryRun:true,pass1:'',pass2:'',resumeBatch:record.id,resumeResults:[]});saveDraft();updateReadiness();selectPanel(0);$('#results-dialog').close();showToast(t('resultsPrepared'));
             }catch(error){showToast(error.message||String(error));}
             finally{state.resultsBusy=false;updateStatusUi();}
         });
@@ -791,7 +921,7 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
                 const data={...record.settings,dryRun:true,pass1:'',pass2:'',resumeBatch:record.kind==='batch'?record.id:'',resumeResults:record.kind==='batch'?record.results:[]};
                 if(record.kind!=='batch') {data.accounts1=[{user:'',password:''}];data.accounts2=[{user:'',password:''}];}
                 for(const side of [1,2]) {data[`provider${side}`]=data[`provider${side}`]||'custom';data[`auth${side}`]=data[`auth${side}`]||'password';}
-                applyDraft(data);saveDraft();state.previewReady=false;updateReadiness();selectPanel(0);showToast(t('recoveryLoaded'));
+                applyDraft(data);saveDraft();updateReadiness();selectPanel(0);showToast(t('recoveryLoaded'));
             }catch(error){showToast(error.message||String(error));}
         });
         $('#resume-clear-btn').addEventListener('click',()=>{
@@ -802,13 +932,17 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
         });
         $('#sample-btn').addEventListener('click', loadSample);
         $('#preview-btn').addEventListener('click', async () => {
+            if(!validateConnections())return;
             selectPanel(panels.indexOf(document.querySelector('.preview-panel')));
             try { await updatePreview(); }
             catch (error) { showToast(error.message || String(error)); }
         });
         $('#copy-btn').addEventListener('click', async () => {
-            await navigator.clipboard.writeText($('#command-preview').textContent);
-            showToast(t('copied'));
+            if(!state.previewReady)return;
+            try {
+                await navigator.clipboard.writeText($('#command-preview').textContent);
+                showToast(t('copied'));
+            } catch {showToast(t('copyFailed'));}
         });
 
         document.querySelectorAll('[data-test]').forEach(button => {
@@ -819,14 +953,13 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
             const el = document.getElementById(id);
             el.addEventListener('input', () => {
                 if(id.startsWith('user')) renderAuthUi();
-                state.previewReady = false;
+                if(/^(host|port|security)[12]$/.test(id))clearTest(id.slice(-1));
                 saveDraft();
                 updateReadiness();
             });
             el.addEventListener('change', () => {
-                if(id.startsWith('provider')) changePreset(Number(id.slice(-1)));
+                if(/^provider[12]$/.test(id)) changePreset(Number(id.slice(-1)));
                 if(id.startsWith('auth')) {captureAccounts();const side=Number(id.slice(-1)),provider=$('#provider'+side);if(el.value==='google'&&provider.value!=='gmail'){provider.value='gmail';changePreset(side);}else if(el.value==='microsoft'&&!['exchange','outlook'].includes(provider.value)){provider.value='exchange';changePreset(side);}renderAccounts();}
-                state.previewReady = false;
                 saveDraft();
                 updateReadiness();
             });
@@ -837,16 +970,23 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
         $('#sync-form').addEventListener('submit', async event => {
             event.preventDefault();
             if (state.running || state.submitting || state.oauthBusy) return;
+            if(!validateConnections())return;
             state.submitting = true;
             updateStatusUi();
             try {
-                await updatePreview(true);
+                const data=getFormData();
+                if(!await updatePreview(true,data))return;
+                if(data.syncDeletes&&!data.dryRun) {
+                    if(!await confirmDeletes(data))return;
+                    data.deleteConfirmed=true;
+                }
                 const payload = await api('/api/sync', {
                     method: 'POST',
-                    body: JSON.stringify(getFormData())
+                    body: JSON.stringify(data)
                 });
                 state.resumeActive=true;
                 applyStatus(payload.status);
+                selectPanel(panels.indexOf($('.log-panel')));
                 showToast(t('started'));
             } catch (error) {
                 showToast(error.message || String(error));
@@ -872,10 +1012,14 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
             }
         });
 
-        $('#clear-log-btn').addEventListener('click', () => {
-            state.logs = [];
-            renderLogs();
-            updateMetrics();
+        let logRequest=0;
+        $('#clear-log-btn').addEventListener('click', async () => {
+            try {
+                await api('/api/logs/clear');
+                ++logRequest;
+                state.logs=[];
+                renderLogs();
+            } catch(error) {showToast(String(error));}
         });
 
         $('#autoscroll-btn').addEventListener('click', () => {
@@ -893,7 +1037,16 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
         });
 
         async function pollLogs() {
-            try { const logs = await invoke('logs'); state.logs = logs; renderLogs(); updateMetrics(); } catch(error) { showToast(String(error)); }
+            const request=++logRequest;
+            try {
+                const logs=await invoke('logs');
+                if(request!==logRequest)return;
+                if(logs.length===state.logs.length && logs.every((log,i)=>{
+                    const old=state.logs[i];
+                    return old.time===log.time&&old.message===log.message&&old.level===log.level;
+                }))return;
+                state.logs=logs;renderLogs();
+            } catch(error) { showToast(String(error)); }
         }
         setInterval(pollLogs, 1000);
         pollLogs();
@@ -911,7 +1064,7 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
             button.addEventListener('keydown',e=> { if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){ e.preventDefault(); const n=e.key==='Home'?0:e.key==='End'?panels.length-1:(active+(e.key==='ArrowRight'?1:-1)+panels.length)%panels.length; selectPanel(n); nav.children[n].focus(); }});
             nav.append(button);
         });
-        function selectPanel(index) { active=index; panels.forEach((p,i)=>p.classList.toggle('selected',i===index)); [...nav.children].forEach((b,i)=>{b.setAttribute('aria-selected',String(i===index)); b.tabIndex=i===index?0:-1;}); const tab=nav.children[index]; if(tab) nav.scrollTo({left:Math.max(0,tab.offsetLeft-nav.offsetLeft-(nav.clientWidth-tab.offsetWidth)/2),behavior:'smooth'}); }
+        function selectPanel(index) { if(active!==index)window.scrollTo(0,0); active=index; panels.forEach((p,i)=>p.classList.toggle('selected',i===index)); [...nav.children].forEach((b,i)=>{b.setAttribute('aria-selected',String(i===index)); b.tabIndex=i===index?0:-1;}); const tab=nav.children[index]; if(tab) nav.scrollTo({left:Math.max(0,tab.offsetLeft-nav.offsetLeft-(nav.clientWidth-tab.offsetWidth)/2),behavior:'smooth'}); }
         selectPanel(active);
         document.querySelectorAll('.panel-subtitle,.switch-row strong+span,.safety-title strong+span').forEach(help=> {
             const icon=document.createElement('button'); icon.type='button'; icon.className='tiny-button'; icon.textContent='ⓘ'; icon.title=help.textContent; icon.setAttribute('aria-label',help.textContent); icon.dataset.help=help.dataset.i18n; help.parentNode.append(icon);
@@ -922,9 +1075,13 @@ const invoke=(command,args={})=>window.__TAURI__ ? window.__TAURI__.core.invoke(
         else {await api('/api/save-draft',{body:JSON.stringify(getFormData())});}
         draftSignature=JSON.stringify(getFormData());
         setInterval(async()=>{
-            if (fields.includes(document.activeElement?.id) || document.activeElement?.matches('[data-account-side]') || state.submitting || state.oauthBusy || $('#google-oauth-dialog').open) return;
-            try {const draft=await api('/api/draft');const signature=JSON.stringify(draft);
-                if(signature!==draftSignature){ applyDraft(draft);draftSignature=signature;state.previewReady=false;updateReadiness();}
+            if (state.running || fields.includes(document.activeElement?.id) || document.activeElement?.matches('[data-account-side]') || state.submitting || state.oauthBusy || $('#google-oauth-dialog').open) return;
+            try {
+                const previous=draftSignature;
+                const draft=await api('/api/draft');
+                if(previous!==draftSignature||state.submitting||state.running||state.oauthBusy)return;
+                const signature=JSON.stringify(draft);
+                if(signature!==draftSignature){ applyDraft(draft);draftSignature=signature;invalidatePreview();updateReadiness();}
             }catch(error){showToast(String(error));}
         },1000);
         try {await Promise.all([refreshOAuth(),refreshOAuth('microsoft')]);}catch {}

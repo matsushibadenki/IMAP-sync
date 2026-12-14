@@ -21,7 +21,7 @@ A desktop GUI for migrating email between IMAP servers, built with **Tauri 2, Ru
 
 Packaged applications include **imapsync 2.314, a Perl interpreter, required modules and TLS libraries**. End users do not need Homebrew, `brew install imapsync`, Perl or CPAN, and the app does not download a runtime on first launch. macOS Apple Silicon is verified locally; other platform/architecture runtime checks remain pending until CI and native testing complete.
 
-Building from source requires Node.js/npm, Rust 1.89+ and the [Tauri 2 platform prerequisites](https://v2.tauri.app/start/prerequisites/). Engine builds also need a native C toolchain and Perl 5.40.x. On macOS, create isolated build toolchains in this repository:
+Building from source requires Node.js 20.19.x or 22.12+ with npm, Rust 1.94+ and the [Tauri 2 platform prerequisites](https://v2.tauri.app/start/prerequisites/). Engine builds also need a native C toolchain and Perl 5.40.x. On macOS, create isolated build toolchains in this repository:
 
 ```sh
 npm ci
@@ -34,6 +34,8 @@ npm run engine:prepare
 `engine:perl` and `engine:openssl` fetch checksum-pinned official sources and compile them inside the ignored `.engine-build/` directory; they do not replace system tools or install Homebrew packages. On Windows, use Strawberry Perl 5.40.x; on Linux, use Perl 5.40.x with compiler/OpenSSL development headers, then run `engine:deps` and `engine:prepare`. `IMAPSYNC_BUILD_PERL` can select a build interpreter; `OPENSSL_PREFIX` can select a build TLS toolchain. CPAN dependencies are installed locally, and their actual versions and packed file hashes are recorded in the generated engine notices. Product tests validate the resulting binary; dependency installation skips upstream module test suites.
 
 The vendored imapsync source is pinned by commit and SHA-256 in [source.json](vendor/imapsync/source.json). PAR::Packer produces a native executable per target architecture. Cross-packaging another architecture's Perl is rejected; build on each target. The app launches only the bundled executable, without searching Homebrew or `PATH`, and ignores host Perl/PAR configuration. Preserve the complete application/installer; the GUI executable alone is insufficient. Third-party sources/licenses and build inventory are included alongside the engine; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+When updating an existing macOS checkout, rerun `engine:openssl`, `engine:deps` and `engine:prepare` to refresh the private OpenSSL 3.5 LTS libraries and CA bundle.
 
 ## Run locally
 
@@ -48,13 +50,13 @@ Use the Tauri application for migration operations. The browser-only Vite interf
 
 1. Open **Connections** and enter the source and destination host, port, and security mode. Typical ports are **993** for SSL/TLS and **143** for STARTTLS.
 2. Enter the username and password for each mailbox.
-3. Click **Test** on each side to check network and TLS connectivity. This check does not authenticate; authentication is tested when imapsync runs.
+3. Click **Test** on each side to check the IMAP greeting and, for encrypted connections, the TLS handshake. A dry run also checks mailbox credentials.
 4. Open **Migration Options**. Keep **Dry run** enabled for the first run and configure any filters or limits.
-5. Click **Preview**. The **Command Preview** tab opens automatically and shows the command with passwords masked. **Copy** copies that preview.
-6. Click **Start Sync** to run the dry run, then review **Logs** for authentication failures, folder mappings, and errors.
+5. Click **Preview**. The **Command Preview** tab opens automatically and shows the command with passwords masked. **Copy** becomes available when the preview is ready. Changing a setting invalidates the preview.
+6. Click **Dry run** in the top toolbar. **Logs** opens automatically. Check for authentication failures, folder mappings, and errors.
 7. After checking the results, turn off **Dry run** and click **Start Sync** to perform the migration.
 
-**Sync deletes** enables deletion of destination messages missing from the source. Enable it only when that behavior is intended.
+**Sync deletes** enables deletion of destination messages missing from the source. A real run asks you to confirm the destination every time. Select **Cancel** or press Escape to return without starting.
 
 ## Migrate multiple accounts
 
@@ -78,6 +80,8 @@ Click **Multiple accounts** again to return to single-account mode.
 Open **☷ Migration results** in **Connections**. Select a run to inspect its original row numbers, source/destination usernames, result and exit code. Single-account transfers save successful, failed and stopped attempts, including dry runs, across application restarts. Real batch history also persists; batch dry-run results remain available for the current session. Each run is labelled Single account or Multiple accounts. Older reports may have unknown per-row counters, exported as blank/null values.
 
 Use the search field for space-separated account, server, run ID or ISO timestamp terms (case-insensitive). Combine the result filter (**All successful**, **Failed or stopped**, **Unfinished**, **Running**) with **Migration** / **Dry run**. Filters match whole runs; the selected run keeps all its rows for viewing, retry selection and export. History is displayed 20 runs per page; use ‹ / › to navigate and ↻ to refresh.
+
+History date filters use the run start time in your device’s time zone. Both selected dates are included. Choose newest or oldest first. CSV/JSON exports retain the same filters and order across every page. Legacy records without a valid start time appear last and are excluded when a date range is set.
 
 The trash control removes the selected **completed** history after confirmation. **Cancel** is focused by default. Running attempts and unfinished batch queues cannot be deleted. Finished single-account attempts, including stopped attempts, can be deleted without removing their separate interruption-recovery records. Rust rechecks the record under the queue lock even if the screen is stale. Deletion removes that run's stored report; mailbox recovery matching records and lock files remain available. The latest completed in-memory dry-run report can also be removed for the current session.
 
@@ -137,13 +141,13 @@ Authorization uses a random loopback port, state verification and PKCE. Access/r
 
 During migration, imapsync receives a private token-file path. Rust refreshes expiring tokens and updates that file for subsequent reconnects. A refresh failure stops the current run and cancels remaining queued accounts; reconnect before restarting. **Disconnect** removes the locally retained account credentials; revoke the app's grant separately in your Google Account when needed. OAuth apps in testing can have short-lived refresh grants and may require renewed consent.
 
-If your Google account permits app passwords, choose **Password** and enter an app password; a normal Google account password is not the OAuth flow. The connection **Test** button checks transport only. It does not validate Google consent or mailbox access.
+If your Google account permits app passwords, choose **Password** and enter an app password; a normal Google account password is not the OAuth flow. The connection **Test** button checks transport and the IMAP greeting. It does not validate Google consent or mailbox access.
 
 See Google's [desktop OAuth guide](https://developers.google.com/identity/protocols/oauth2/native-app) and [Gmail IMAP OAuth requirements](https://developers.google.com/workspace/gmail/imap/xoauth2-protocol). Live Google consent, secure-store behavior across platforms and transfers with real Gmail accounts remain pending; no Google credentials were supplied for this development run.
 
 ## Monitor, stop, and resume
 
-- **Logs** displays runtime output, errors, and generated commands. Filter by errors or commands, and toggle automatic scrolling.
+- **Logs** displays runtime output, errors, and generated commands. Filter by errors or commands, and toggle automatic scrolling. **Clear** empties the in-memory log without resetting transfer counts or deleting history.
 - Transfer counts come from imapsync's output. Error counts display `—` until imapsync reports a summary. Only the latest 1,200 log lines are retained, but aggregate counts remain available for the current run.
 - The application stays in the stopping state until the process exits. It requests a checkpoint stop between messages so imapsync can finish writing its UID cache. A fallback forces termination after a 5–30 second grace period based on the configured maximum sleep. After an interruption or failed run, the next execution of that mailbox pair compares existing message headers with UID/cache matching disabled. This avoids relying on a cache entry that may be missing after APPEND. The pair retains header comparison on later runs so an old UID cache is not reused.
 - After a stopped or failed run, review the logs and restart with the same settings. There is no automatic retry.
@@ -212,7 +216,10 @@ The [desktop CI workflow](.github/workflows/verify.yml) defines Rust checks and 
 - 🟢 [Done] Independent source/destination IMAP presets for iCloud, Exchange Online, Google, Yahoo (international/Japan), AOL and Outlook, with localized authentication notes.
 - 🟢 [Done] Microsoft desktop OAuth with PKCE, signed ID-token validation, separate credential storage, token refresh and mixed-provider account queues.
 - ⭕️ [Pending] Live Microsoft consent/sign-in, credential-store restart, token revocation and mailbox transfer with registered test accounts.
-- 🟠 [Next] Date-range filters and configurable history sorting.
+- 🟢 [Done] Inclusive local-date history filters and newest/oldest sorting, shared by paged search and full CSV/JSON export.
+- 🟢 [Done] Show bundled engine availability and guide users to missing host, port, password or OAuth settings before a run.
+- 🟢 [Done] Check IMAP greetings, invalidate stale previews and test results, and confirm destination deletions before each real run.
+- 🟠 [Next] Offer a choice of interrupted jobs when several recoverable runs are available.
 
 - ⭕️ [Pending] Forced-recovery behavior with unusual/missing message identity headers and real provider mailboxes.
 - 🟢 [Done] GitHub CI build checks and unsigned packaging passed on Windows, macOS and Ubuntu (2026-10-30).
